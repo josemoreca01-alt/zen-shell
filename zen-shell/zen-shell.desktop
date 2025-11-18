@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Zen Shell
+Comment=Entorno Zen con dock inferior
+Exec=/usr/local/bin/zen-shell
+Type=Application
+DesktopNames=ZenShell

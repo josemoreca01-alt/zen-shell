@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor Zen</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background-color: #2b2b2b; /* gris oscuro */
+      color: #eaeaea;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #topbar {
+      background-color: #333;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #searchEngine {
+      padding: 6px;
+      font-size: 14px;
+      border-radius: 4px;
+      border: none;
+    }
+    #navInput {
+      flex: 1;
+      padding: 8px;
+      font-size: 16px;
+      border: none;
+      border-radius: 4px;
+    }
+    #panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    #hora {
+      font-size: clamp(64px, 12vw, 160px);
+      font-weight: bold;
+    }
+    #clima {
+      font-size: 16px;
+      color: #bfbfbf;
+    }
+    #homeBtn {
+      padding: 10px 16px;
+      font-size: 14px;
+      color: #eaeaea;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #homeBtn:hover {
+      border-color: #8aa0ff;
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar">
+    <select id="searchEngine">
+      <option value="google">Google</option>
+      <option value="duckduckgo">DuckDuckGo</option>
+      <option value="brave">Brave</option>
+      <option value="ecosia">Ecosia</option>
+    </select>
+    <input type="text" id="navInput" placeholder="Escribe una URL, ruta o búsqueda y presiona Enter">
+  </div>
+
+  <div id="panel">
+    <div id="hora">00:00</div>
+    <div id="clima">Clima: — °C</div>
+    <button id="homeBtn">Ir a /home</button>
+  </div>
+
+  <script>
+    const input = document.getElementById('navInput');
+    const engineSelect = document.getElementById('searchEngine');
+
+    // Mantener la lógica de la barra de búsqueda
+    function getSearchURL(engine, query) {
+      switch (engine) {
+        case 'duckduckgo': return `https://duckduckgo.com/?q=${query}`;
+        case 'brave': return `https://search.brave.com/search?q=${query}`;
+        case 'ecosia': return `https://www.ecosia.org/search?q=${query}`;
+        default: return `https://www.google.com/search?q=${query}`;
+      }
+    }
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const value = input.value.trim();
+        const engine = engineSelect.value;
+
+        if (value.startsWith('http://') || value.startsWith('https://')) {
+          window.location.href = value;
+        } else if (value.includes('.') && !value.includes(' ')) {
+          window.location.href = `https://www.${value}`;
+        } else {
+          const query = encodeURIComponent(value);
+          window.location.href = getSearchURL(engine, query);
+        }
+      }
+    });
+
+    // Hora en vivo
+    function renderHora() {
+      const ahora = new Date();
+      const hh = String(ahora.getHours()).padStart(2, '0');
+      const mm = String(ahora.getMinutes()).padStart(2, '0');
+      document.getElementById('hora').textContent = `${hh}:${mm}`;
+    }
+    renderHora();
+    setInterval(renderHora, 60000);
+
+    // Clima con coordenadas locales (ejemplo: San Luis Potosí)
+    function weatherDesc(code) {
+      const map = {
+        0: "Despejado", 1: "Mayormente despejado", 2: "Parcialmente nublado", 3: "Nublado",
+        45: "Niebla", 48: "Niebla con escarcha",
+        51: "Llovizna ligera", 53: "Llovizna moderada", 55: "Llovizna intensa",
+        61: "Lluvia ligera", 63: "Lluvia moderada", 65: "Lluvia intensa",
+        71: "Nieve ligera", 73: "Nieve moderada", 75: "Nieve intensa",
+        80: "Chubascos ligeros", 81: "Chubascos moderados", 82: "Chubascos fuertes"
+      };
+      return map[code] || "Condición desconocida";
+    }
+
+    async function renderClima() {
+      const el = document.getElementById('clima');
+
+      // Coordenadas fijas (San Luis Potosí)
+      const lat = 22.1565;
+      const lon = -100.9855;
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.current_weather) {
+          const t = Math.round(data.current_weather.temperature);
+          const desc = weatherDesc(data.current_weather.weathercode);
+          el.textContent = `Clima: ${t} °C · ${desc}`;
+        } else {
+          el.textContent = 'Clima: — °C';
+        }
+      } catch {
+        el.textContent = 'Clima: error al cargar';
+      }
+    }
+    renderClima();
+    setInterval(renderClima, 10 * 60 * 1000);
+
+    // Botón /home
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      window.location.href = '/home';
+    });
+  </script>
+</body>
+</html>

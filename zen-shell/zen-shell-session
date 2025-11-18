@@ -1,0 +1,3 @@
+#!/bin/sh
+xsetroot -solid black
+exec /usr/local/bin/zen-shell
